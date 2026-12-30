@@ -1,0 +1,40 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql://kisalt:${POSTGRES_PASSWORD:-yerel-sifre}@db:5432/kisalt
+      REDIS_URL: redis://redis:6379/0
+      TABAN_URL: http://localhost:8000
+      DAKIKA_SINIRI: 10
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kisalt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yerel-sifre}
+      POSTGRES_DB: kisalt
+    volumes:
+      - veriler:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kisalt -d kisalt"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  veriler:
